@@ -1,0 +1,21 @@
+@page
+@model DescopeTestApp.Pages.ProfileModel
+@{
+}
+
+<script src="https://static.descope.com/npm/@@descope/user-profile-widget@0.6.22/dist/index.js"></script>
+
+<descope-user-profile-widget
+	project-id="P346OEvbBkGeRo5AMUdOi9SMfhel"
+	widget-id="user-profile-widget"
+	theme="light" // light / dark / os (auto detect)
+	style-id="" // optional style id
+/>
+
+<script>
+  function onLogout(error) {
+    window.location.reload();
+  }
+  const descopeWidgetEle = document.getElementsByTagName('descope-user-profile-widget')[0];
+  descopeWidgetEle.logout = onLogout;
+</script>

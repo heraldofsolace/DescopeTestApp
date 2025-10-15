@@ -1,0 +1,57 @@
+using Descope;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using System.Security.Claims;
+
+namespace DescopeTestApp.Pages
+{
+    public class LoginModel(DescopeClient authClient) : PageModel
+    {
+        private readonly DescopeClient _authClient = authClient;
+
+        [BindProperty]
+        public required string JwtToken { get; set; }
+        [BindProperty]
+        public required string RefreshToken { get; set; }
+
+        public void OnGet()
+        {
+            Console.WriteLine("Getting");
+        }
+
+        public async Task<IActionResult> OnPostAsync()
+        {
+            Console.WriteLine("Posting");
+            try
+            {
+                var sessionInfo = await _authClient.Auth.ValidateAndRefreshSession(JwtToken, RefreshToken);
+                var user = await _authClient.Auth.Me(RefreshToken);
+                var userDomain = sessionInfo.Claims["domain"].ToString();
+
+                Claim[] claims = [
+                    new Claim(ClaimTypes.Name, user.Name ?? ""),
+                    new Claim(ClaimTypes.Email, user.Email ?? ""),
+                    new Claim("sessionToken", JwtToken),
+                    new Claim("refreshToken", RefreshToken),
+                    new Claim("userDomain", userDomain ?? "")
+                ];
+
+                var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+                var principal = new ClaimsPrincipal(identity);
+
+                await HttpContext.SignInAsync(principal);
+
+                return RedirectToPage("/Index");
+            }
+            catch (DescopeException ex)
+            {
+                // Authentication failed
+                Console.WriteLine($"Login failed: {ex.Message}");
+                return RedirectToPage("/Login");
+            }
+        }
+    }
+}
